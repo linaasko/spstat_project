@@ -1,4 +1,4 @@
-##Bayesian Optimization:##
+##Bayesian Optimization:
 
 Extend the optimization to d dimensions (test in 2D and 3D).
 Choose test functions with known minima, at least one with more than two dimensions.
