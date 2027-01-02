@@ -5,8 +5,13 @@ import numpy as np
 from scipy import linalg, optimize, special, spatial, stats
 from IPython import display
 import time
+def make_grid(x_bnd, n_init):
+    axes = [np.linspace(x_bnd[0][i], x_bnd[1][i], n_init[i]) for i in range(len(n))] # make linspace in each direction
+    grids = np.meshgrid(*axes) # make a big grid
+    return np.column_stack([g.ravel() for g in grids]) # ugly way to turn it into coordinate pairs (or tuples i guess)
 
-def GP_opt_1D(
+
+def GP_opt_nD( #n dimensional version
     fnc,
     x_bnd,
     n_init=10,
@@ -23,15 +28,15 @@ def GP_opt_1D(
     ``y_rec - beta * sqrt(y_var)``. Function values are standardized before
     fitting, so ``sigma2_eps`` should be small relative to their unit variance.
 
-    Parameters
+    Parameters        (CHANGES DUE TO N DIMENSIONS IN CAPITALS)
     ----------
     fnc : callable
         Objective function to minimize. It must accept a scalar or a NumPy
         array and return the corresponding function values.
-    x_bnd : array_like of length 2
-        Lower and upper limits for the search interval.
+    x_bnd : ARRAY OF arrayS of length 2
+        LIST OF Lower and upper limits for the search intervalS.
     n_init : int, default=10
-        Number of initial evaluation points. They are equally spaced over
+        ARRAY OF [Number of initial evaluation points] IN EACH DIMENSION. They are equally spaced over
         ``x_bnd``.
     beta : float, default=3
         Acquisition parameter. Larger values give more weight to predictive
@@ -49,7 +54,7 @@ def GP_opt_1D(
 
     Returns
     -------
-    xy : ndarray, shape (n_init + n_it, 2)
+    xy : ndarray, shape (n_init + n_it, NUMBER_OF_DIMENSIONS_OF_X + 1)
         Evaluated points and their standardized function values. The first
         column contains x values and the second column contains standardized
         y values.
@@ -57,10 +62,11 @@ def GP_opt_1D(
         Final Matérn GP parameter estimates in the order range, variance,
         smoothness ``nu``, and nugget variance.
     """
+    #convert to np array?
     x_bnd = np.asarray(x_bnd, dtype=float)
 
     # n_init initial points on a regular grid.
-    x_init = np.linspace(x_bnd[0], x_bnd[1], n_init)
+    x_init = make_grid(x_bnd, n_init)
 
     # Rough grid for optimization and plotting, about 1000 points in total.
     x_grid = np.linspace(x_bnd[0], x_bnd[1], 1000)
@@ -68,8 +74,11 @@ def GP_opt_1D(
         # Compute the value of the objective function on the grid for plotting.
         f_grid = np.asarray(fnc(x_grid), dtype=float).reshape(-1)
 
+    # new: find number of coordinates of the data (before was 1, now general)
+    number_of_dimensions = x_init.shape[1]
+
     # Compute objective values for the initial x values.
-    xy = np.zeros((n_init + n_it, 2))  # Holds pairs of x and y.
+    xy = np.zeros((n_init + n_it, number_of_dimensions+1))  # Holds pairs of x and y.
     y_org = np.zeros(n_init + n_it)  # Holds original, unscaled function values.
     j = n_init
     y_org[:n_init] = np.asarray(fnc(x_init), dtype=float).reshape(-1)
